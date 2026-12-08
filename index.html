@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b3954">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Carnet CSM">
+  <title>Carnet de chasse</title>
+  <meta name="claude:search" content="Carnet de chasse sous-marine personnel : on y saisit ses prises (espèce, poids, taille, spot, conditions de mer, photo) et on consulte un journal avec records et alertes de maille, un mode sortie en cours avec conditions du jour (vent, houle, marée, coefficient, clarté) et conseil de spot, plus une carte marine des spots avec les espèces et statistiques de chacun, une galerie photo, une fiche par spot, les traces GPS, un rappel réglementaire et un tableau de bord exportable (records, top 3, prises par mois, par spot et par marée). Interface sombre bleu océan, format téléphone, avec onglets Saisie, Journal, Carte, Stats et Réglages.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="top">
+    <h1>🐟 Carnet de chasse</h1>
+    <span id="offline" class="pill" hidden>Hors ligne</span>
+  </header>
+
+  <main>
+    <!-- SAISIE -->
+    <section id="view-saisie" class="view">
+      <div id="sortie-home"></div>
+      <div id="sortie-live" hidden></div>
+
+      <form id="outing-form" novalidate hidden>
+        <input type="hidden" name="id">
+        <input type="hidden" name="mode">
+        <h2 id="outing-title">Nouvelle sortie</h2>
+        <label>Spot
+          <select name="spot"></select>
+        </label>
+        <div class="row">
+          <label>Date <input type="date" name="date" required></label>
+          <label>Début <input type="time" name="start"></label>
+        </div>
+        <label class="past-only">Fin <input type="time" name="end"></label>
+        <div class="row">
+          <label>Arbalète <input name="speargun" list="dl-speargun" placeholder="ex. 90 cm"></label>
+          <label>Combinaison <input name="wetsuit" list="dl-wetsuit" placeholder="ex. 5 mm"></label>
+        </div>
+        <datalist id="dl-speargun"></datalist><datalist id="dl-wetsuit"></datalist>
+        <div class="row">
+          <label>Visibilité (m) <input type="number" name="visibility" min="0" step="0.5" inputmode="decimal"></label>
+          <label class="past-only">Prises
+            <select name="bredouille"><option value="">J'ajouterai mes prises</option><option value="1">Bredouille</option></select>
+          </label>
+        </div>
+        <label>Notes <textarea name="notes" rows="2"></textarea></label>
+        <p class="hint" id="outing-cond-hint">Vent, houle, eau, marée et coefficient seront récupérés automatiquement.</p>
+        <div class="actions">
+          <button class="primary" id="btn-outing-save">Démarrer</button>
+          <button type="button" class="secondary" id="btn-outing-cancel">Annuler</button>
+        </div>
+      </form>
+
+      <form id="catch-form" novalidate hidden>
+        <input type="hidden" name="id">
+        <input type="hidden" name="outingId">
+        <h2 id="form-title">Nouvelle prise</h2>
+
+        <div class="row">
+          <label>Date
+            <input type="date" name="date" required>
+          </label>
+          <label>Heure <small>(facultatif)</small>
+            <input type="time" name="time">
+          </label>
+        </div>
+
+        <label>Espèce
+          <select name="species" required></select>
+        </label>
+
+        <div class="row">
+          <label>Poids (g)
+            <input type="number" name="weight" inputmode="numeric" min="0" step="10" placeholder="ex. 850">
+          </label>
+          <label>Taille (cm)
+            <input type="number" name="length" inputmode="decimal" min="0" step="0.5" placeholder="ex. 38">
+          </label>
+        </div>
+        <div id="maille-info" class="hint"></div>
+        <div id="estimate" class="hint"></div>
+
+        <label>Spot
+          <select name="spot"></select>
+        </label>
+        <div id="new-spot" class="card sub" hidden>
+          <label>Nom du nouveau spot
+            <input type="text" name="newSpotName" placeholder="ex. La Basse Jaune">
+          </label>
+          <div class="row">
+            <label>Latitude <input type="number" name="newSpotLat" step="any" inputmode="decimal"></label>
+            <label>Longitude <input type="number" name="newSpotLng" step="any" inputmode="decimal"></label>
+          </div>
+          <button type="button" id="btn-gps" class="secondary">📍 Utiliser ma position</button>
+        </div>
+
+        <details id="extras">
+          <summary>Plus de détails <small>(facultatif)</small></summary>
+
+          <label>Photo
+            <input type="file" name="photo" accept="image/*" capture="environment">
+          </label>
+          <div id="photo-preview"></div>
+
+          <button type="button" class="secondary small" id="btn-auto-cond">↻ Remplir les conditions automatiquement</button>
+          <div class="row">
+            <label>Marée
+              <select name="tide">
+                <option value="">—</option>
+                <option>Montante</option><option>Descendante</option>
+                <option>Étale de pleine mer</option><option>Étale de basse mer</option>
+              </select>
+            </label>
+            <label>Coefficient
+              <input type="number" name="coef" min="20" max="120" inputmode="numeric">
+            </label>
+          </div>
+          <div class="row">
+            <label>Météo
+              <select name="weather">
+                <option value="">—</option>
+                <option>☀️ Soleil</option><option>⛅ Nuageux</option><option>☁️ Couvert</option>
+                <option>🌧️ Pluie</option><option>🌫️ Brume</option>
+              </select>
+            </label>
+            <label>Vent
+              <input type="text" name="wind" placeholder="ex. NO 3">
+            </label>
+          </div>
+          <div class="row">
+            <label>Houle (m)
+              <input type="number" name="swell" min="0" step="0.1" inputmode="decimal">
+            </label>
+            <label>Visibilité (m)
+              <input type="number" name="visibility" min="0" step="0.5" inputmode="decimal">
+            </label>
+          </div>
+          <div class="row">
+            <label>Eau (°C)
+              <input type="number" name="waterTemp" step="0.5" inputmode="decimal">
+            </label>
+            <label>Profondeur (m)
+              <input type="number" name="depth" min="0" step="0.5" inputmode="decimal">
+            </label>
+          </div>
+          <label>Notes
+            <textarea name="notes" rows="3" placeholder="Technique, comportement du poisson…"></textarea>
+          </label>
+        </details>
+
+        <div id="form-warning" class="warn" hidden></div>
+        <div class="actions">
+          <button type="submit" class="primary" id="btn-save">Enregistrer la prise</button>
+          <button type="button" class="secondary" id="btn-cancel">Annuler</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- JOURNAL -->
+    <section id="view-journal" class="view" hidden>
+      <div class="seg three" id="journal-mode">
+        <button class="on" data-mode="catches">Prises</button><button data-mode="outings">Sorties</button><button data-mode="photos">Photos</button>
+      </div>
+      <div class="summary" id="summary"></div>
+      <div class="filters">
+        <select id="filter-species"><option value="">Toutes les espèces</option></select>
+        <select id="filter-spot"><option value="">Tous les spots</option></select>
+      </div>
+      <ul id="journal" class="list"></ul>
+      <ul id="outings-list" class="list" hidden></ul>
+      <div id="gallery" class="gallery" hidden></div>
+      <input type="file" id="gpx-file" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
+    </section>
+
+    <!-- CARTE -->
+    <section id="view-carte" class="view" hidden>
+      <div class="map-tools">
+        <select id="map-species" aria-label="Filtrer par espèce"><option value="">Toutes les espèces</option></select>
+        <button type="button" class="secondary" id="btn-add-spot">＋ Spot</button>
+      </div>
+      <div id="map-wrap">
+        <div id="map"></div>
+        <div id="map-banner" hidden></div>
+      </div>
+      <p id="track-info" class="hint track-info" hidden></p>
+      <p id="map-note" class="hint" hidden>Le fond de carte ne s'affiche pas ici (pas d'accès aux serveurs de cartes). Il apparaîtra une fois l'app en ligne. Tes spots restent placés au bon endroit.</p>
+      <div id="spot-panel" class="card" hidden></div>
+      <h2>Stats par spot</h2>
+      <div class="scroll"><table id="spot-stats" class="stats"></table></div>
+      <div id="unplaced"></div>
+    </section>
+
+    <!-- STATS -->
+    <section id="view-stats" class="view" hidden>
+      <div class="map-tools one">
+        <select id="stats-period" aria-label="Période"></select>
+      </div>
+      <div id="stats"></div>
+      <div class="actions export-actions">
+        <button type="button" class="secondary" id="btn-print">📄 Bilan de saison (PDF / impression)</button>
+        <button type="button" class="secondary" id="btn-csv">📊 Exporter les prises pour Excel</button>
+        <button type="button" class="secondary" id="btn-csv-outings">📊 Exporter les sorties pour Excel</button>
+      </div>
+    </section>
+
+    <!-- REGLAGES -->
+    <section id="view-reglages" class="view" hidden>
+      <h2>Espèces et mailles</h2>
+      <p class="hint">Taille minimale de capture en cm. Laisse vide s'il n'y en a pas.</p>
+      <ul id="species-list" class="list compact"></ul>
+      <form id="species-form" class="inline">
+        <input name="name" placeholder="Nouvelle espèce" required>
+        <input name="maille" type="number" step="0.5" placeholder="Maille" inputmode="decimal">
+        <button class="secondary">Ajouter</button>
+      </form>
+
+      <h2>Mes spots</h2>
+      <ul id="spot-list" class="list compact"></ul>
+
+      <h2>Réglementation</h2>
+      <div id="regulation"></div>
+
+      <h2>Sauvegarde</h2>
+      <p class="hint">Tant que la synchro n'est pas en place, tes données restent sur cet appareil. Exporte-les de temps en temps.</p>
+      <div class="actions">
+        <button type="button" class="secondary" id="btn-export">Exporter (JSON)</button>
+        <label class="button secondary">Importer (JSON)
+          <input type="file" id="import-file" accept="application/json" hidden>
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button data-view="saisie" class="active">🤿<span>Sortie</span></button>
+    <button data-view="journal">📖<span>Journal</span></button>
+    <button data-view="carte">🗺️<span>Carte</span></button>
+    <button data-view="stats">📊<span>Stats</span></button>
+    <button data-view="reglages">⚙️<span>Réglages</span></button>
+  </nav>
+
+  <div id="toast" hidden></div>
+  <dialog id="photo-dialog"><img alt=""><button class="secondary" value="close" onclick="this.closest('dialog').close()">Fermer</button></dialog>
+
+  <script src="db.js"></script>
+  <script src="defaults.js"></script>
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="conditions.js"></script>
+  <script src="app.js"></script>
+  <script src="outings.js"></script>
+  <script src="map.js"></script>
+  <script src="stats.js"></script>
+</body>
+</html>
