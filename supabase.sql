@@ -43,3 +43,8 @@ create policy "photos_owner" on storage.objects
   for all to authenticated
   using (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text)
   with check (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- Droits d'accès via l'API (nécessaires sur les projets récents), puis rechargement de l'API.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.records to authenticated;
+notify pgrst, 'reload schema';
