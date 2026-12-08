@@ -47,7 +47,9 @@ const DB = (() => {
     async put(store, obj) {
       obj.id = obj.id || uid();
       obj.updatedAt = new Date().toISOString();
+      if (store !== 'meta') obj._dirty = true;   // à envoyer à la prochaine synchro
       await tx(store, 'readwrite', s => s.put(obj));
+      if (store !== 'meta' && typeof Sync !== 'undefined') Sync.soon();
       return obj;
     },
     // Suppression "douce" : on garde une trace pour que la synchro la propage.

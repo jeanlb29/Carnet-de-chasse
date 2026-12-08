@@ -18,6 +18,7 @@
 <body>
   <header class="top">
     <h1>🐟 Carnet de chasse</h1>
+    <span id="sync-pill" class="pill sync" hidden></span>
     <span id="offline" class="pill" hidden>Hors ligne</span>
   </header>
 
@@ -227,8 +228,11 @@
       <h2>Réglementation</h2>
       <div id="regulation"></div>
 
+      <h2>Synchronisation PC / téléphone</h2>
+      <div id="sync-panel"></div>
+
       <h2>Sauvegarde</h2>
-      <p class="hint">Tant que la synchro n'est pas en place, tes données restent sur cet appareil. Exporte-les de temps en temps.</p>
+      <p class="hint">Une copie de secours en fichier, en plus de la synchro.</p>
       <div class="actions">
         <button type="button" class="secondary" id="btn-export">Exporter (JSON)</button>
         <label class="button secondary">Importer (JSON)
@@ -252,6 +256,9 @@
   <script src="db.js"></script>
   <script src="defaults.js"></script>
   <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="vendor/supabase/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="sync.js"></script>
   <script src="conditions.js"></script>
   <script src="app.js"></script>
   <script src="outings.js"></script>

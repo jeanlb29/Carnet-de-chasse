@@ -1,6 +1,6 @@
 // Garde l'app disponible sans réseau (en mer). Changer VERSION à chaque mise à jour.
-const VERSION = 'carnet-v6';
-const FILES = ['./', 'index.html', 'app.css', 'app.js', 'db.js', 'defaults.js', 'map.js', 'stats.js', 'conditions.js', 'outings.js',
+const VERSION = 'carnet-v7';
+const FILES = ['./', 'index.html', 'app.css', 'app.js', 'db.js', 'defaults.js', 'map.js', 'sync.js', 'config.js', 'vendor/supabase/supabase.js', 'stats.js', 'conditions.js', 'outings.js',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 

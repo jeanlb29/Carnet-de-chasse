@@ -235,3 +235,9 @@ table.reg small.bad { color: var(--bad); }
 .welcome { margin-bottom: 1rem; border-color: var(--accent); }
 .welcome p { margin: .3rem 0 .8rem; color: var(--muted); }
 .welcome .button { display: block; text-align: center; }
+
+.pill.sync { background: var(--card2); color: var(--text); }
+.pill.sync.ok { background: #1f5a45; color: #c9f5df; }
+.pill.sync.err { background: var(--bad); color: #3a0a05; }
+.pill.sync.busy { background: var(--card2); color: var(--accent); }
+#sync-panel p { margin: .3rem 0 .7rem; }

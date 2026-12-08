@@ -53,6 +53,7 @@ async function init() {
   setupNav();
   setupOffline();
   setTimeout(backfillConditions, 1500);
+  Sync.init();
   addEventListener('online', backfillConditions);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
@@ -587,13 +588,14 @@ function setupSettings() {
       // Fusion : pour un même id, la version la plus récente gagne.
       for (const store of ['catches', 'spots', 'species', 'outings']) {
         const local = Object.fromEntries((await DB.all(store, true)).map(r => [r.id, r]));
-        await DB.bulkPut(store, (data[store] || []).filter(r => !local[r.id] || r.updatedAt > local[r.id].updatedAt));
+        await DB.bulkPut(store, (data[store] || []).filter(r => !local[r.id] || r.updatedAt > local[r.id].updatedAt).map(r => ({ ...r, _dirty: true })));
       }
       const photos = [];
-      for (const p of data.photos || []) photos.push({ id: p.id, updatedAt: p.updatedAt, blob: await (await fetch(p.data)).blob() });
+      for (const p of data.photos || []) photos.push({ id: p.id, updatedAt: p.updatedAt, blob: await (await fetch(p.data)).blob(), _dirty: true });
       await DB.bulkPut('photos', photos);
       await load(); fillSelects(); renderJournal(); renderSettings(); resetForm(); Outings.home();
       backfillConditions();
+      if (typeof Sync !== 'undefined') Sync.soon();
       toast('Import terminé');
     } catch { toast('Fichier non reconnu'); }
     e.target.value = '';
