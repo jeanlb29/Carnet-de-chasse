@@ -161,7 +161,7 @@ const Sync = (() => {
     e.preventDefault();
     const f = e.target, act = e.submitter?.dataset.act || 'in';
     const creds = { email: f.email.value.trim(), password: f.password.value };
-    const res = act === 'up' ? await sb.auth.signUp(creds) : await sb.auth.signInWithPassword(creds);
+    const res = act === 'up' ? await sb.auth.signUp({ ...creds, options: { emailRedirectTo: location.origin + location.pathname } }) : await sb.auth.signInWithPassword(creds);
     if (res.error) {
       const m = res.error.message || '';
       return toast(/confirm/i.test(m) ? 'Confirme d\'abord ton e-mail (lien reçu par mail)'
