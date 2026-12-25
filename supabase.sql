@@ -47,4 +47,13 @@ create policy "photos_owner" on storage.objects
 -- Droits d'accès via l'API (nécessaires sur les projets récents), puis rechargement de l'API.
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.records to authenticated;
+
+-- Petite requête appelée chaque jour par GitHub (.github/workflows/supabase-actif.yml) pour éviter
+-- la mise en pause du projet gratuit. Elle renvoie seulement l'heure, aucune donnée du carnet.
+create or replace function public.keepalive() returns timestamptz
+language sql volatile set search_path = '' as $$ select now() $$;
+revoke execute on function public.keepalive() from public;
+grant usage on schema public to anon;
+grant execute on function public.keepalive() to anon, authenticated;
+
 notify pgrst, 'reload schema';
