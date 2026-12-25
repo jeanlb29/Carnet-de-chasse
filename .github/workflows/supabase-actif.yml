@@ -1,0 +1,34 @@
+# Supabase met en pause les projets gratuits trop peu utilisés pendant 7 jours.
+# Cette tâche fait quelques vraies requêtes par jour à la base pour garder la synchro disponible.
+# Elle n'envoie et ne lit aucune donnée du carnet (fonction keepalive, voir supabase.sql).
+name: Garder Supabase actif
+
+on:
+  schedule:
+    - cron: '17 5,11,17,21 * * *' # 4 fois par jour, heure UTC
+  workflow_dispatch: # bouton "Run workflow" dans l'onglet Actions
+
+permissions:
+  contents: read
+  actions: write # pour se réactiver elle-même, voir la dernière étape
+
+concurrency: supabase-actif
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Interroger la base
+        run: bash scripts/supabase-actif.sh
+
+      # GitHub désactive les tâches planifiées d'un dépôt public après 60 jours sans activité.
+      # Réactiver la tâche à chaque passage doit remettre ce compteur à zéro, sans créer de commit
+      # (méthode courante, mais non garantie par GitHub).
+      - name: Rester activée malgré la règle des 60 jours
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/supabase-actif.yml/enable"
